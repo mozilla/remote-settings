@@ -198,7 +198,7 @@ jobs:
           done
       - name: Notify DEVs of build failure
         if: ${{ failure() && github.event_name != 'pull_request' }}
-        uses: slackapi/slack-github-action@v4.0.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
@@ -258,7 +258,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=cronjobs
       - name: Notify DEVs of build failure
         if: ${{ failure() && github.event_name != 'pull_request' }}
-        uses: slackapi/slack-github-action@v4.0.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
@@ -318,7 +318,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=browser-tests
       - name: Notify DEVs of build failure
         if: ${{ failure() && github.event_name != 'pull_request' }}
-        uses: slackapi/slack-github-action@v4.0.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
@@ -390,7 +390,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=git-reader
       - name: Notify DEVs of build failure
         if: ${{ failure() && github.event_name != 'pull_request' }}
-        uses: slackapi/slack-github-action@v4.0.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
