@@ -138,7 +138,20 @@ services:
     volumes:
       - debug-mail:/var/debug-mail/
       - debug-slack:/var/debug-slack/
+      - ./browser-tests/test-results:/app/test-results
     shm_size: 2gb
+  sample-data:
+    image: remotesettings/browser-tests
+    profiles: [browser-tests]
+    network_mode: service:web-proxy
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      - SERVER=http://localhost:8888/v1
+    volumes:
+      - ./bin/load-sample-data.sh:/app/load-sample-data.sh
+    entrypoint: ["./load-sample-data.sh"]
   cronjobs:
     build:
       context: cronjobs/

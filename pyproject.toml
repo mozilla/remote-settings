@@ -33,6 +33,7 @@ dev = [
     "setuptools<82",
     "pytest-xdist>=3.8.0",
     "ty>=0.0.68",
+    "yamllint>=1.38.0",
 ]
 docs = [
     "docutils==0.22.4",
@@ -122,6 +123,9 @@ pythonpath = ["git-reader", "cronjobs"]
 
 [tool.pytest_env]
 SENTRY_DSN = "https://fake:secret@sentry.example.com/001" # trufflehog:ignore
+
+[tool.typos.files]
+extend-exclude = ["browser-tests/sample-data/"]
 
 [tool.typos.default]
 extend-ignore-re = [
