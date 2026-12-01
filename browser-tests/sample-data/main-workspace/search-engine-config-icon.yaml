@@ -4,6 +4,8 @@ buckets:
       search-engine-config-icon:
         permissions: {}
         data:
+          flags:
+          - startup
           sort: -last_modified
           schema:
             type: object
