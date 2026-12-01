@@ -166,7 +166,7 @@ def json_dumpb(obj: Any) -> bytes:
     """
     Serialize an object to a JSON-formatted byte string.
     """
-    return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return json.dumps(obj, sort_keys=True, indent=2).encode("utf-8")
 
 
 async def fetch_all_changesets(

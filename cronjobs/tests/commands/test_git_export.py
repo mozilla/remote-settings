@@ -509,7 +509,7 @@ def test_repo_sync_stores_monitor_changes(
     git_export.git_export()
 
     blob = read_file(repo, "v1/common", "monitor-changes.json")
-    assert '{"changes":[{"bucket":"bid1","collection":"cid1"' in blob.decode()
+    assert '{\n  "changes": [\n    {\n      "bucket": "bid1",' in blob.decode()
 
 
 @responses.activate
@@ -589,10 +589,10 @@ def test_repo_sync_stores_collections_records_in_buckets_branches(
     assert "refs/heads/v1/buckets/bid2" in branches
 
     rid1 = read_file(repo, "v1/buckets/bid1", "cid1/rid1-1.json")
-    assert '"hello":"world"' in rid1.decode()
+    assert '  "hello": "world"' in rid1.decode()
 
     rid2 = read_file(repo, "v1/buckets/bid2", "cid2/rid2-1.json")
-    assert '"attachment":{' in rid2.decode()
+    assert '  "attachment": {' in rid2.decode()
 
 
 @responses.activate
