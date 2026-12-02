@@ -7,7 +7,7 @@ from .utils import create_extra_headers
 
 def test_heartbeat(server: str, context: BrowserContext) -> None:
     resp = context.request.get(f"{server}/__heartbeat__")
-    assert resp.status == 200
+    assert resp.status == 200, resp.text()
 
 
 def test_config(server_config: dict, to_review_enabled: bool) -> None:
