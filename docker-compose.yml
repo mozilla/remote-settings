@@ -22,11 +22,11 @@ services:
 
   memcached1:
     image: memcached:1-alpine
-    command: memcached -m 16 -c 32
+    command: memcached -m 16 -c 256
 
   memcached2:
     image: memcached:1-alpine
-    command: memcached -m 16 -c 32
+    command: memcached -m 16 -c 256
 
   autograph-db:
     build:
