@@ -71,6 +71,7 @@ browser-test:  ## Run browser tests using Docker
 	docker compose run --rm sample-data
 	docker compose run --rm browser-tests
 	docker compose --profile cronjobs run --rm build-bundles
+	docker compose --profile cronjobs run --rm git-export
 
 build:  ## Build containers
 	docker build --file RemoteSettings.Dockerfile --target production --tag remotesettings/server .
