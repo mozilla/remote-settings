@@ -25,6 +25,7 @@ class RemoteSettingsClient(Client):
 
 
 DEFAULT_SERVER = os.getenv("SERVER", "http://localhost:8888/v1")
+DEFAULT_GIT_READER_SERVER = os.getenv("GIT_READER_SERVER", "http://localhost:8888/v2")
 DEFAULT_SETUP_AUTH = os.getenv("SETUP_AUTH", "user:pass")
 DEFAULT_EDITOR_AUTH = os.getenv("EDITOR_AUTH", "editor:pass")
 DEFAULT_REVIEWER_AUTH = os.getenv("REVIEWER_AUTH", "reviewer:pass")
@@ -42,6 +43,12 @@ def pytest_addoption(parser):
         action="store",
         default=DEFAULT_SERVER,
         help="Kinto server (in form 'http(s)://<host>:<port>/v1')",
+    )
+    parser.addoption(
+        "--git-reader-server",
+        action="store",
+        default=DEFAULT_GIT_READER_SERVER,
+        help="Git reader server (in form 'http(s)://<host>:<port>/v2')",
     )
     parser.addoption(
         "--setup-auth",
@@ -81,6 +88,11 @@ def pytest_addoption(parser):
 @pytest.fixture(scope="session")
 def server(request) -> str:
     return request.config.getoption("--server")
+
+
+@pytest.fixture(scope="session")
+def git_reader_server(request) -> str:
+    return request.config.getoption("--git-reader-server")
 
 
 @pytest.fixture(scope="session")
