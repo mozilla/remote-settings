@@ -48,6 +48,7 @@ from fastapi.responses import (
 from granian.utils.proxies import wrap_asgi_with_proxy_headers
 from pydantic import AnyUrl, BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sentry_sdk.integrations.logging import LoggingIntegration
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
@@ -1165,6 +1166,11 @@ def app_factory() -> FastAPI:
         sentry_sdk.init(
             dsn=str(settings.sentry_dsn),
             environment=settings.sentry_env.value if settings.sentry_env else None,
+            integrations=[
+                # Same levels as Kinto (debug for breadcrumbs, warning for events)
+                # https://github.com/Kinto/kinto/blob/ec8cdeb112dd/kinto/core/initialization.py#L329-L343
+                LoggingIntegration(level=logging.DEBUG, event_level=logging.WARNING),
+            ],
         )
         logger.info("Sentry SDK initialized")
     else:

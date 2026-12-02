@@ -16,6 +16,7 @@ from app import (
     write_json_mozlz4,
 )
 from fastapi.testclient import TestClient
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 
 def upsert_blobs(repo, items, base_tree=None):
@@ -1186,4 +1187,8 @@ def test_app_factory_initializes_sentry_if_dsn_set(mocked_sentry_init, monkeypat
 
     app_factory()
 
-    mocked_sentry_init.assert_called_once_with(dsn=dsn, environment=env)
+    mocked_sentry_init.assert_called_once_with(
+        dsn=dsn, environment=env, integrations=[mock.ANY]
+    )
+    (integration,) = mocked_sentry_init.call_args.kwargs["integrations"]
+    assert isinstance(integration, LoggingIntegration)
