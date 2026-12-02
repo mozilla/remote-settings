@@ -152,8 +152,6 @@ def git_export() -> None:
         )
 
         push_mirror(repo, list(changed_branches), callbacks=callbacks)
-
-        print("Done.")
     except Exception as exc:
         print("Error occurred:", exc)
         traceback.print_exc()
