@@ -81,7 +81,9 @@ def run(command: str | Callable[[], Any]) -> Any:
     if os.getenv("FORCE_FAIL"):
         raise Exception("Found forced failure flag")
 
-    return command()
+    result = command()
+    print("Done.")
+    return result
 
 
 def main(*args: str) -> int | None:

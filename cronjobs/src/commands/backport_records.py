@@ -141,7 +141,7 @@ def execute_backport(
         ]
     # Destination has no signature enabled. Nothing to do.
     if len(signed_dest) == 0:
-        print(f"Done. {ops_count} changes applied.")
+        print(f"{ops_count} changes applied.")
         return
 
     has_autoapproval = not signed_dest[0].get(
@@ -150,8 +150,8 @@ def execute_backport(
     if has_autoapproval:
         # Approve the changes.
         dest_client.approve_changes()
-        print(f"Done. {ops_count} changes applied and signed.")
+        print(f"{ops_count} changes applied and signed.")
     else:
         # Request review.
         dest_client.request_review(message="r?")
-        print(f"Done. Requested review for {ops_count} changes.")
+        print(f"Requested review for {ops_count} changes.")
