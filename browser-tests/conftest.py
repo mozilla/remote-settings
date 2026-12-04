@@ -25,7 +25,7 @@ class RemoteSettingsClient(Client):
 
 
 DEFAULT_SERVER = os.getenv("SERVER", "http://localhost:8888/v1")
-DEFAULT_GIT_READER_SERVER = os.getenv("GIT_READER_SERVER", "http://localhost:8888/v2")
+DEFAULT_GIT_READER_SERVER = os.getenv("GIT_READER_SERVER", "http://localhost:8889/v2")
 DEFAULT_SETUP_AUTH = os.getenv("SETUP_AUTH", "user:pass")
 DEFAULT_EDITOR_AUTH = os.getenv("EDITOR_AUTH", "editor:pass")
 DEFAULT_REVIEWER_AUTH = os.getenv("REVIEWER_AUTH", "reviewer:pass")
@@ -35,6 +35,14 @@ DEFAULT_SLACK_DIR = os.getenv("SLACK_DIR", "")
 
 Auth = Tuple[str, str]
 ClientFactory = Callable[[Auth], RemoteSettingsClient]
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "readonly: test only reads from the server, and does not require "
+        "editor/reviewer credentials.",
+    )
 
 
 def pytest_addoption(parser):
@@ -224,11 +232,13 @@ def anonymous_client(make_client) -> RemoteSettingsClient:
 def _setup_server(
     request,
     setup_client,
-    editor_client,
-    reviewer_client,
 ):
     if not setup_client:
         return
+
+    # Requested lazily, since creating them can create users on the server.
+    editor_client = request.getfixturevalue("editor_client")
+    reviewer_client = request.getfixturevalue("reviewer_client")
 
     setup_client.create_bucket(
         permissions={
@@ -300,9 +310,13 @@ def _setup_server(
 
 @pytest.fixture(autouse=True)
 def _flush_default_collection(
-    editor_client: RemoteSettingsClient,
+    request,
     editor_auth: Auth,
 ):
+    if request.node.get_closest_marker("readonly"):
+        return
+
+    editor_client = request.getfixturevalue("editor_client")
     try:
         editor_client.delete_records()
     except KintoException as e:
