@@ -1,0 +1,15 @@
+# git-reader requires the security-state branches to be exported.
+# Firefox does not know this collection, unlike `onecrl` which has a
+# specific signer that our local Autograph does not provide.
+buckets:
+  security-state-staging:
+    collections:
+      integration-tests:
+        permissions: {}
+        data: {}
+        records: {}
+    groups:
+      integration-tests-reviewers:
+        data:
+          members:
+          - account:sample-data-reviewer
