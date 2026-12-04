@@ -1,11 +1,10 @@
 import os
 
 import pytest
+import requests
 from selenium import webdriver
 from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.firefox.service import Service
-
-from .conftest import RemoteSettingsClient
 
 
 # -- BEGIN Webdriver code imported from Telescope
@@ -17,12 +16,15 @@ GECKODRIVER_BINARY_PATH = os.getenv("GECKODRIVER_BINARY_PATH")
 # Scripts are executed in the privileged (chrome) context of the browser.
 JS_SYNC_SCRIPT = """
 const resolve = arguments[arguments.length - 1];
+const [names] = arguments;
 const { RemoteSettings } = ChromeUtils.importESModule(
   "resource://services-settings/remote-settings.sys.mjs"
 );
 (async () => {
   let error = null;
   try {
+    // Register clients, so that their collections are synchronized.
+    names.forEach(name => RemoteSettings(name));
     await RemoteSettings.pollChanges({ trigger: "manual" });
   } catch (e) {
     error = `${e.name}: ${e.message}`;
@@ -108,36 +110,20 @@ def sync_from_browser(
     not (FIREFOX_BINARY_PATH and GECKODRIVER_BINARY_PATH),
     reason="FIREFOX_BINARY_PATH and GECKODRIVER_BINARY_PATH must be set",
 )
-@pytest.mark.parametrize(
-    "script", [JS_SYNC_SCRIPT, RUST_SYNC_SCRIPT], ids=["js", "rust"]
-)
-def test_firefox_sync(
-    server: str,
-    script: str,
-    setup_client: RemoteSettingsClient | None,
-    anonymous_client: RemoteSettingsClient,
-) -> None:
-    if setup_client:
-        # We run integration-tests with `setup_client: True` on local
-        # servers, and CI on pull-requests.
-        # We skip the synchronization from a real server for now
-        # because we don't a real V2 server yet (See RMST-620).
+@pytest.mark.parametrize("client", ["js", "rust"])
+def test_firefox_sync(git_reader_server: str, client: str) -> None:
+    resp = requests.get(
+        f"{git_reader_server}/buckets/monitor/collections/changes/changeset",
+        params={"_expected": 0},
+    )
+    resp.raise_for_status()
+    names = [c["collection"] for c in resp.json()["changes"] if c["bucket"] == "main"]
+    assert names, "No collection published in `main` bucket"
 
-        # We will only run this test on STAGE for the deploy gateway
-        # that promotes the build to PROD if successful.
-
-        # TODO/Notes:
-        # - Writer https://remote-settings.allizom.org is only /v1/
-        # - V2 reader at https://firefox.settings.services.allizom.org blocks
-        #   is behind CDN + WAF, thus blocks __heartbeat__ and has latency
-        #   (would not test data from freshly deployed stack)
-        # - V2 reader on the origin is not detected as STAGE by the JS client
-        #   code (see https://searchfox.org/firefox-main/rev/6d6f414f5ed/services/settings/Utils.sys.mjs#148-150)
-        #   and signature verification will fail.
-        # - run.sh waits on __heartbeat__
-        pytest.skip("Setup credentials provided, not a deployed environment.")
-
-    cid = anonymous_client.collection_name
-    result = sync_from_browser(server, script, [[cid]], timeout_seconds=30)
+    # The JS client only trusts the local Autograph root on `localhost/v1` URLs,
+    # until https://bugzilla.mozilla.org/show_bug.cgi?id=2101420
+    # The Rust client replaces `/v1` with `/v2`.
+    server = git_reader_server.removesuffix("/v2") + "/v1"
+    result = sync_from_browser(server, SCRIPTS[client], [names], timeout_seconds=60)
 
     assert result["ok"], result
