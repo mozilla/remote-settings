@@ -1034,7 +1034,7 @@ wheels = [
 
 [[package]]
 name = "kinto"
-version = "26.6.0"
+version = "26.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bcrypt" },
@@ -1054,9 +1054,9 @@ dependencies = [
     { name = "transaction" },
     { name = "waitress" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f1/6a/cbba602ec0b47acebba63cb39b84462525fd99dfb70cbda4e3ab9c6455d1/kinto-26.6.0.tar.gz", hash = "sha256:73d8dfd2b960c8bf7a966ec6500ae93f38fc9fa638f58ae1a7294c460d38faf1", size = 1645530, upload-time = "2026-11-13T08:17:21.441Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/08/a7/fe528bc20e9404f2cc5f949507273a632bdf1f10e27d4960121bad5af4b0/kinto-26.6.1.tar.gz", hash = "sha256:c31ffb7d54515a3dae8315772b7e418aeacb4432416e54a036fc255c3c6484eb", size = 1663350, upload-time = "2026-12-04T07:11:57.329Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/65/49d50279c17f26b86e76b6719a46fb1c32691f8a33bd2c1042083ee1ebff/kinto-26.6.0-py3-none-any.whl", hash = "sha256:daf012734c9c3c4ed7505abf2c0412b08ae3ad7b0e6e45fbb4f28fdc6860cea6", size = 255328, upload-time = "2026-11-13T08:17:19.761Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/c6/338578a58d7c78116bfee70491f4824a6c0042317b151b423313586596d4/kinto-26.6.1-py3-none-any.whl", hash = "sha256:92b6cf7ef04afc5a9d768382a8131f1ec2b9d5d36611ade078d12958c9de254a", size = 256300, upload-time = "2026-12-04T07:11:55.612Z" },
 ]
 
 [package.optional-dependencies]
