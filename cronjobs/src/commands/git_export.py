@@ -693,9 +693,15 @@ def update_bucket_branches(
     for bid, bucket_changesets in changesets_by_bucket.items():
         # Find the bucket branch tip and base tree.
         branch_refname = f"refs/heads/{GIT_REF_PREFIX}buckets/{bid}"
-        branch_tip = repo.lookup_reference(branch_refname).target
-        branch_tree = repo.get(branch_tip).tree  # ty: ignore[unresolved-attribute]
-        parents = [branch_tip]
+        try:
+            branch_tip = repo.lookup_reference(branch_refname).target
+            branch_tree = repo.get(branch_tip).tree  # ty: ignore[unresolved-attribute]
+            parents = [branch_tip]
+        except KeyError:
+            # New bucket since last run, start its branch from an empty tree.
+            print(f"Bucket branch {branch_refname} does not exist, creating it.")
+            branch_tree = cast(pygit2.Tree, repo[repo.TreeBuilder().write()])
+            parents = []
 
         for changeset in bucket_changesets:
             cid = changeset["metadata"]["id"]
