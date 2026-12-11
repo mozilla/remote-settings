@@ -6,6 +6,8 @@ from selenium import webdriver
 from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.firefox.service import Service
 
+from .conftest import Auth
+
 
 # -- BEGIN Webdriver code imported from Telescope
 # https://github.com/mozilla-services/telescope/blob/20e8179cb453a4e2d8dd354a0c60aa489a6a8d9f/checks/remotesettings/firefox_sync.py
@@ -118,7 +120,18 @@ def sync_from_browser(
     reason="FIREFOX_BINARY_PATH and GECKODRIVER_BINARY_PATH must be set",
 )
 @pytest.mark.parametrize("client", ["js", "rust"])
-def test_firefox_sync(git_reader_server: str, client: str) -> None:
+def test_firefox_sync(
+    git_reader_server: str, setup_auth: Auth | None, client: str
+) -> None:
+    is_promotion_gating_test = not setup_auth
+    if is_promotion_gating_test and client == "js":
+        # The cert root is picked from the server URL. In promotion gating tests
+        # we use the origin URL which doesn't match any condition here:
+        # https://searchfox.org/firefox-main/rev/c2d0c09e1/services/settings/Utils.sys.mjs#137-155
+        # However, on the Rust client, even if signatures would be enabled, the nonprod root would be picked:
+        # https://github.com/mozilla/application-services/blob/bd42ce23b88/components/remote_settings/src/client.rs#L459
+        pytest.skip("Skip tests because JS client cannot guess cert root identifier.")
+
     resp = requests.get(
         f"{git_reader_server}/buckets/monitor/collections/changes/changeset",
         params={"_expected": 0},
