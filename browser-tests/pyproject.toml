@@ -15,4 +15,5 @@ dependencies = [
     "playwright==1.65.2",
     "pytest-playwright==0.10.0",
     "pytest-timeout==2.4.0",
+    "selenium==4.53.0",
 ]
