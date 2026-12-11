@@ -7,6 +7,9 @@ FROM debian:bookworm-slim AS downloadfirefox
 
 ARG TARGETARCH
 ARG GECKODRIVER_VERSION=0.36.0
+# The Nightly download URL never changes, we use this to force container rebuild
+# every day.
+ARG FIREFOX_CACHE_KEY
 
 RUN apt-get update && \
     apt-get install --yes --no-install-recommends ca-certificates curl xz-utils

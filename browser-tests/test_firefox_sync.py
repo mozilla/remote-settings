@@ -97,7 +97,14 @@ def sync_from_browser(
     try:
         driver.set_script_timeout(timeout_seconds)
         with driver.context(driver.CONTEXT_CHROME):
-            return driver.execute_async_script(script, *args)
+            result = driver.execute_async_script(script, *args)
+        ffx_version = driver.capabilities.get("browserVersion")
+        build_id = driver.capabilities.get("moz:buildID")
+        return {
+            **result,
+            "firefox": f"{ffx_version} ({build_id})",
+            "geckodriver": driver.capabilities.get("moz:geckodriverVersion"),
+        }
     finally:
         driver.quit()
 

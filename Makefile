@@ -66,7 +66,7 @@ test: $(INSTALL_STAMP)  ## Run unit tests
     kinto-remote-settings cronjobs git-reader
 
 browser-test:  ## Run browser tests using Docker
-	docker compose --profile=browser-tests build browser-tests -q
+	docker compose --profile=browser-tests build browser-tests -q --build-arg FIREFOX_CACHE_KEY=$$(date +%F)
 	docker compose run --rm web migrate
 	docker compose run --rm sample-data
 	docker compose --profile cronjobs run --rm build-bundles
