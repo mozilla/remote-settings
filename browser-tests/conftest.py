@@ -25,7 +25,7 @@ class RemoteSettingsClient(Client):
 
 
 DEFAULT_SERVER = os.getenv("SERVER", "http://localhost:8888/v1")
-DEFAULT_GIT_READER_SERVER = os.getenv("GIT_READER_SERVER", "http://localhost:8889/v2")
+DEFAULT_GIT_READER_SERVER = os.getenv("GIT_READER_SERVER", "http://localhost:8888/v2")
 DEFAULT_SETUP_AUTH = os.getenv("SETUP_AUTH", "user:pass")
 DEFAULT_EDITOR_AUTH = os.getenv("EDITOR_AUTH", "editor:pass")
 DEFAULT_REVIEWER_AUTH = os.getenv("REVIEWER_AUTH", "reviewer:pass")

@@ -120,10 +120,8 @@ def test_firefox_sync(git_reader_server: str, client: str) -> None:
     names = [c["collection"] for c in resp.json()["changes"] if c["bucket"] == "main"]
     assert names, "No collection published in `main` bucket"
 
-    # The JS client only trusts the local Autograph root on `localhost/v1` URLs,
-    # until https://bugzilla.mozilla.org/show_bug.cgi?id=2101420
-    # The Rust client replaces `/v1` with `/v2`.
-    server = git_reader_server.removesuffix("/v2") + "/v1"
-    result = sync_from_browser(server, SCRIPTS[client], [names], timeout_seconds=60)
+    result = sync_from_browser(
+        git_reader_server, SCRIPTS[client], [names], timeout_seconds=60
+    )
 
     assert result["ok"], result
