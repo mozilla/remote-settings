@@ -6,14 +6,14 @@ from .conftest import Auth, RemoteSettingsClient
 
 
 def test_login_and_submit_review(
-    server: str,
+    writer_server: str,
     page: Page,
     editor_auth: Auth,
     source_bucket: str,
     source_collection: str,
 ) -> None:
     # load login page
-    page.goto(f"{server}/admin/")
+    page.goto(f"{writer_server}/admin/")
     expect(page).to_have_title(re.compile("Remote Settings"))
 
     # login
@@ -62,7 +62,7 @@ def test_login_and_submit_review(
 
 
 def test_review_requested_changes(
-    server: str,
+    writer_server: str,
     page: Page,
     reviewer_auth: Auth,
     source_bucket: str,
@@ -75,7 +75,7 @@ def test_review_requested_changes(
     editor_client.patch_collection(data={"status": "to-review"})
 
     # load login page
-    page.goto(f"{server}/admin/")
+    page.goto(f"{writer_server}/admin/")
 
     # login
     page.get_by_label("Kinto Account Auth").click()
@@ -110,7 +110,7 @@ def test_review_requested_changes(
 
 
 def test_review_existing_record(
-    server: str,
+    writer_server: str,
     page: Page,
     reviewer_client: RemoteSettingsClient,
     editor_client: RemoteSettingsClient,
@@ -127,7 +127,7 @@ def test_review_existing_record(
     reviewer_client.patch_collection(data={"status": "to-sign"})
 
     # load login page
-    page.goto(f"{server}/admin/")
+    page.goto(f"{writer_server}/admin/")
 
     # login
     page.get_by_label("Kinto Account Auth").click()
