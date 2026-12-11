@@ -25,7 +25,9 @@ class RemoteSettingsClient(Client):
         return body
 
 
-DEFAULT_SERVER = os.getenv("SERVER", "http://localhost:8888/v1")
+DEFAULT_WRITER_SERVER = os.getenv(
+    "WRITER_SERVER", os.getenv("SERVER", "http://localhost:8888/v1")
+)
 DEFAULT_GIT_READER_SERVER = os.getenv("GIT_READER_SERVER", "http://localhost:8888/v2")
 DEFAULT_SETUP_AUTH = os.getenv("SETUP_AUTH", "user:pass")
 DEFAULT_EDITOR_AUTH = os.getenv("EDITOR_AUTH", "editor:pass")
@@ -41,10 +43,10 @@ ClientFactory = Callable[[Auth], RemoteSettingsClient]
 
 def pytest_addoption(parser):
     parser.addoption(
-        "--server",
+        "--writer-server",
         action="store",
-        default=DEFAULT_SERVER,
-        help="Kinto server (in form 'http(s)://<host>:<port>/v1')",
+        default=DEFAULT_WRITER_SERVER,
+        help="Kinto writer server (in form 'http(s)://<host>:<port>/v1')",
     )
     parser.addoption(
         "--git-reader-server",
@@ -88,8 +90,8 @@ def pytest_addoption(parser):
 
 
 @pytest.fixture(scope="session")
-def server(request) -> str:
-    return request.config.getoption("--server")
+def writer_server(request) -> str:
+    return request.config.getoption("--writer-server")
 
 
 @pytest.fixture(scope="session")
@@ -131,8 +133,8 @@ def preview_bucket(request) -> str:
 
 
 @pytest.fixture(scope="session")
-def server_config(browser, server) -> dict:
-    resp = browser.new_context().request.get(server)
+def server_config(browser, writer_server) -> dict:
+    resp = browser.new_context().request.get(writer_server)
     return resp.json()
 
 
@@ -159,10 +161,12 @@ def slack_dir(request) -> str:
 
 
 @pytest.fixture(scope="session")
-def request_session(server) -> requests.Session:
+def request_session(writer_server) -> requests.Session:
     session = requests.Session()
     retries = Retry(total=5, backoff_factor=0.1, status_forcelist=[500, 502, 503, 504])
-    session.mount(f"{server.split('://')[0]}://", HTTPAdapter(max_retries=retries))
+    session.mount(
+        f"{writer_server.split('://')[0]}://", HTTPAdapter(max_retries=retries)
+    )
     session.request = functools.partial(session.request, timeout=30)  # ty: ignore[invalid-assignment]
     return session
 
@@ -170,7 +174,7 @@ def request_session(server) -> requests.Session:
 @pytest.fixture(scope="session")
 def make_client(
     _wait_for_heartbeats,
-    server: str,
+    writer_server: str,
     source_bucket: str,
     source_collection: str,
     request_session: requests.Session,
@@ -178,7 +182,7 @@ def make_client(
     """Factory as fixture for creating a RemoteSettings Client used for tests.
 
     Args:
-        server (str): Kinto server (in form 'http(s)://<host>:<port>/v1')
+        writer_server (str): Kinto writer server (in form 'http(s)://<host>:<port>/v1')
         source_bucket (str): Source bucket
         source_collection (str): Source collection
 
@@ -188,10 +192,10 @@ def make_client(
 
     def _make_client(auth: Auth) -> RemoteSettingsClient:
         if auth:
-            create_user(request_session, server, auth)
+            create_user(request_session, writer_server, auth)
 
         return RemoteSettingsClient(
-            server_url=server,
+            server_url=writer_server,
             auth=auth,
             bucket=source_bucket,
             collection=source_collection,
@@ -224,9 +228,9 @@ def anonymous_client(make_client) -> RemoteSettingsClient:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _wait_for_heartbeats(server, git_reader_server):
+def _wait_for_heartbeats(writer_server, git_reader_server):
     deadline = time.monotonic() + DEFAULT_HEARTBEAT_TIMEOUT
-    for base_url in (server, git_reader_server):
+    for base_url in (writer_server, git_reader_server):
         url = f"{base_url}/__heartbeat__"
         while True:
             try:
