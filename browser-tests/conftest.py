@@ -1,6 +1,7 @@
 import functools
 import os
 import random
+import time
 from typing import Callable, Tuple
 
 import pytest
@@ -31,6 +32,7 @@ DEFAULT_EDITOR_AUTH = os.getenv("EDITOR_AUTH", "editor:pass")
 DEFAULT_REVIEWER_AUTH = os.getenv("REVIEWER_AUTH", "reviewer:pass")
 DEFAULT_MAIL_DIR = os.getenv("MAIL_DIR", "mail")
 DEFAULT_SLACK_DIR = os.getenv("SLACK_DIR", "")
+DEFAULT_HEARTBEAT_TIMEOUT = int(os.getenv("HEARTBEAT_TIMEOUT", "120"))
 
 
 Auth = Tuple[str, str]
@@ -167,6 +169,7 @@ def request_session(server) -> requests.Session:
 
 @pytest.fixture(scope="session")
 def make_client(
+    _wait_for_heartbeats,
     server: str,
     source_bucket: str,
     source_collection: str,
@@ -218,6 +221,27 @@ def reviewer_client(reviewer_auth, make_client) -> RemoteSettingsClient:
 @pytest.fixture(scope="session")
 def anonymous_client(make_client) -> RemoteSettingsClient:
     return make_client(tuple())
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _wait_for_heartbeats(server, git_reader_server):
+    deadline = time.monotonic() + DEFAULT_HEARTBEAT_TIMEOUT
+    for base_url in (server, git_reader_server):
+        url = f"{base_url}/__heartbeat__"
+        while True:
+            try:
+                resp = requests.get(url, timeout=5)
+                if resp.ok:
+                    break
+                details = f"{resp.status_code} {resp.text}"
+            except requests.RequestException as e:
+                details = str(e)
+            if time.monotonic() >= deadline:
+                pytest.exit(
+                    f"{url} not healthy after {DEFAULT_HEARTBEAT_TIMEOUT}s: {details}",
+                    returncode=1,
+                )
+            time.sleep(1)
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -11,7 +11,7 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 WORKDIR /opt
 COPY pyproject.toml uv.lock ./
 
-RUN apt-get update && apt-get install -y --no-install-recommends wget build-essential \
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
  && uv venv "$UV_PROJECT_ENVIRONMENT" \
  && uv sync --frozen --no-install-project --no-editable \
  && playwright install-deps firefox \
