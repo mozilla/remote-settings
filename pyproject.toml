@@ -31,7 +31,7 @@ dev = [
     "responses>=0.26.2",
     "httpx>=0.28.1",
     "setuptools<82",
-    "pytest-xdist>=3.8.0",
+    "pytest-xdist>=3.9.0",
     "ty>=0.0.68",
     "yamllint>=1.38.0",
 ]
