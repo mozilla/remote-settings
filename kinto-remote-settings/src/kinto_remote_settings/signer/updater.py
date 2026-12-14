@@ -93,7 +93,7 @@ class LocalUpdater(object):
 
     @property
     def source(self) -> dict[str, Any]:
-        return self._source  # ty: ignore[invalid-return-type]
+        return self._source  # ty: ignore[invalid-explicit-return]
 
     @source.setter
     def source(self, source: dict[str, Any]) -> None:
@@ -106,7 +106,7 @@ class LocalUpdater(object):
 
     @property
     def destination(self) -> dict[str, Any]:
-        return self._destination  # ty: ignore[invalid-return-type]
+        return self._destination  # ty: ignore[invalid-explicit-return]
 
     @destination.setter
     def destination(self, destination: dict[str, Any]) -> None:
