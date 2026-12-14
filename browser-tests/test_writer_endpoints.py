@@ -5,8 +5,8 @@ from .conftest import Auth, RemoteSettingsClient
 from .utils import create_extra_headers
 
 
-def test_heartbeat(server: str, context: BrowserContext) -> None:
-    resp = context.request.get(f"{server}/__heartbeat__")
+def test_heartbeat(writer_server: str, context: BrowserContext) -> None:
+    resp = context.request.get(f"{writer_server}/__heartbeat__")
     assert resp.status == 200, resp.text()
 
 
@@ -19,8 +19,8 @@ def test_config(server_config: dict, to_review_enabled: bool) -> None:
     assert to_review_enabled == ("dev" not in server_config["project_name"].lower())
 
 
-def test_broadcasts(server: str, context: BrowserContext) -> None:
-    resp = context.request.get(f"{server}/__broadcasts__")
+def test_broadcasts(writer_server: str, context: BrowserContext) -> None:
+    resp = context.request.get(f"{writer_server}/__broadcasts__")
     assert resp.status == 200
     assert "remote-settings/monitor_changes" in resp.json()["broadcasts"]
 
@@ -41,11 +41,13 @@ def test_attachment_download(
 
 
 def test_prometheus_collection(
-    request_session: requests.Session, server: str, editor_client: RemoteSettingsClient
+    request_session: requests.Session,
+    writer_server: str,
+    editor_client: RemoteSettingsClient,
 ) -> None:
     editor_client.server_info()  # This will authenticate user.
 
-    r = request_session.get(f"{server}/__metrics__")
+    r = request_session.get(f"{writer_server}/__metrics__")
 
     assert '_authentication_account_seconds_count{method="callback"}' in r.text
 
@@ -56,7 +58,7 @@ def test_prometheus_collection(
 
 
 def test_permissions_endpoint(
-    server: str,
+    writer_server: str,
     editor_auth: Auth,
     reviewer_auth: Auth,
     source_bucket: str,
@@ -65,7 +67,8 @@ def test_permissions_endpoint(
 ) -> None:
     for user in (editor_auth, reviewer_auth):
         context = browser.new_context(
-            base_url=server, extra_http_headers=create_extra_headers(user[0], user[1])
+            base_url=writer_server,
+            extra_http_headers=create_extra_headers(user[0], user[1]),
         )
         resp = context.request.get("/permissions")
         assert resp.status == 200
