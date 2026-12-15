@@ -8,10 +8,10 @@ def test_attachment_plugin_new_record(
     browser: Browser,
     editor_client: RemoteSettingsClient,
     editor_auth: Auth,
-    server: str,
+    writer_server: str,
 ) -> None:
     context = browser.new_context(
-        base_url=server,
+        base_url=writer_server,
         extra_http_headers=create_extra_headers(editor_auth[0], editor_auth[1]),
     )
 
@@ -39,7 +39,7 @@ def test_attachment_plugin_existing_record(
     editor_client: RemoteSettingsClient,
     browser: Browser,
     editor_auth: Auth,
-    server: str,
+    writer_server: str,
 ) -> None:
     editor_client.create_record(
         id="logo",
@@ -48,7 +48,7 @@ def test_attachment_plugin_existing_record(
     )
 
     context = browser.new_context(
-        base_url=server,
+        base_url=writer_server,
         extra_http_headers=create_extra_headers(editor_auth[0], editor_auth[1]),
     )
 

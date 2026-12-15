@@ -461,6 +461,35 @@ def test_repo_sync_content_uses_previous_run_to_fetch_changes(
 
 
 @responses.activate
+def test_repo_sync_content_creates_branch_of_new_bucket(
+    capsys,
+    repo,
+    mock_git_fetch,
+    mock_rs_server_content,
+    mock_github_lfs,
+    mock_git_push,
+):
+    create_branch_with_empty_commit(repo, "v1/common", set_as_repo_head=True)
+    # Branch of bucket `bid1` does not exist yet (new bucket since last run).
+    create_branch_with_empty_commit(repo, "v1/buckets/bid2")
+
+    set_previous_run(repo, 1600000000000)
+
+    git_export.git_export()
+
+    stdout = capsys.readouterr().out
+    assert "Bucket branch refs/heads/v1/buckets/bid1 does not exist" in stdout
+
+    rid1 = read_file(repo, "v1/buckets/bid1", "cid1/rid1-1.json")
+    assert '  "hello": "world"' in rid1.decode()
+    tip = repo.lookup_reference("refs/heads/v1/buckets/bid1").peel()
+    assert tip.parents == []
+
+    (args, _) = mock_git_push.call_args_list[0]
+    assert "refs/heads/v1/buckets/bid1:refs/heads/v1/buckets/bid1" in args[0]
+
+
+@responses.activate
 def test_repo_sync_content_ignores_previous_run_if_forced(
     capsys,
     repo,

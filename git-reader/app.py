@@ -314,7 +314,7 @@ def measure_git_read_time(operation: str) -> Callable[[Callable], Callable]:
                 elapsed_sec = time.time() - start_time
                 METRICS["repository_read_latency_seconds"].labels(
                     operation=operation
-                ).observe(elapsed_sec)  # ty: ignore[unresolved-attribute]
+                ).observe(elapsed_sec)  # ty: ignore[missing-union-attribute]
 
         return wrapper
 
@@ -832,8 +832,8 @@ async def requests_metrics(
         request.path_params.get("bid", ""),
         request.path_params.get("cid", ""),
     )
-    METRICS["request_summary"].labels(*labels).inc()  # ty: ignore[unresolved-attribute]
-    METRICS["request_duration_seconds"].labels(*labels).observe(elapsed_sec)  # ty: ignore[unresolved-attribute]
+    METRICS["request_summary"].labels(*labels).inc()  # ty: ignore[missing-union-attribute]
+    METRICS["request_duration_seconds"].labels(*labels).observe(elapsed_sec)  # ty: ignore[missing-union-attribute]
 
     return response
 
@@ -905,7 +905,7 @@ def hello(
     common_branch_info = git.get_head_info()
 
     repo_age_seconds = int(time.time()) - common_branch_info["timestamp"]
-    METRICS["repository_age_seconds"].set(repo_age_seconds)  # ty: ignore[unresolved-attribute]
+    METRICS["repository_age_seconds"].set(repo_age_seconds)  # ty: ignore[missing-union-attribute]
 
     return {
         "project_name": server_info["project_name"],

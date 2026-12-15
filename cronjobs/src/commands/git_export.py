@@ -405,7 +405,7 @@ def extract_branch_info(
     # The repo may exist without the 'common' ref (first run).
     try:
         common_tip = repo.lookup_reference(branch).target
-        common_base_tree = repo.get(common_tip).tree  # ty: ignore[unresolved-attribute]
+        common_base_tree = repo.get(common_tip).tree  # ty: ignore[missing-union-attribute]
         parents = [common_tip]
     except KeyError:  # pragma: no cover
         print("No previous run found.")
@@ -417,14 +417,14 @@ def extract_branch_info(
         blob = cast(pygit2.Blob, common_base_tree["monitor-changes.json"])
     except KeyError:  # pragma: no cover
         print("No monitor changeset from previous run.")
-        return parents, common_base_tree, 0  # ty: ignore[invalid-return-type]
+        return parents, common_base_tree, 0  # ty: ignore[invalid-explicit-return]
 
     latest_timestamp = json.loads(blob.data.decode("utf-8"))["timestamp"]
     print(
         f"Previous run exported {latest_timestamp}.",
         "Ignoring (forced)" if FORCE else "",
     )
-    return parents, common_base_tree, latest_timestamp  # ty: ignore[invalid-return-type]
+    return parents, common_base_tree, latest_timestamp  # ty: ignore[invalid-explicit-return]
 
 
 def process_attachments(
@@ -693,9 +693,15 @@ def update_bucket_branches(
     for bid, bucket_changesets in changesets_by_bucket.items():
         # Find the bucket branch tip and base tree.
         branch_refname = f"refs/heads/{GIT_REF_PREFIX}buckets/{bid}"
-        branch_tip = repo.lookup_reference(branch_refname).target
-        branch_tree = repo.get(branch_tip).tree  # ty: ignore[unresolved-attribute]
-        parents = [branch_tip]
+        try:
+            branch_tip = repo.lookup_reference(branch_refname).target
+            branch_tree = repo.get(branch_tip).tree  # ty: ignore[missing-union-attribute]
+            parents = [branch_tip]
+        except KeyError:
+            # New bucket since last run, start its branch from an empty tree.
+            print(f"Bucket branch {branch_refname} does not exist, creating it.")
+            branch_tree = cast(pygit2.Tree, repo[repo.TreeBuilder().write()])
+            parents = []
 
         for changeset in bucket_changesets:
             cid = changeset["metadata"]["id"]
@@ -725,7 +731,7 @@ def update_bucket_branches(
 
             # Next collection will be put on top of the branch.
             new_tip = repo.lookup_reference(branch_refname).target
-            branch_tree = repo.get(new_tip).tree  # ty: ignore[unresolved-attribute]
+            branch_tree = repo.get(new_tip).tree  # ty: ignore[missing-union-attribute]
             parents = [new_tip]
 
     return changed_branches
@@ -749,7 +755,7 @@ def delete_stale_folders(
         bid = branch_name.removeprefix(bucket_prefix)
         branch_refname = f"refs/heads/{branch_name}"
         branch_tip = repo.lookup_reference(branch_refname).target
-        branch_tree = repo.get(branch_tip).tree  # ty: ignore[unresolved-attribute]
+        branch_tree = repo.get(branch_tip).tree  # ty: ignore[missing-union-attribute]
 
         for entry in branch_tree:
             cid = cast(str, entry.name)
@@ -769,7 +775,7 @@ def delete_stale_folders(
                 [branch_tip],
             )
             print(f"Created commit {branch_refname}: {branch_tip}")
-            branch_tree = repo.get(branch_tip).tree  # ty: ignore[unresolved-attribute]
+            branch_tree = repo.get(branch_tip).tree  # ty: ignore[missing-union-attribute]
             changed_branches.add(branch_refname)
 
     return changed_branches
