@@ -104,16 +104,25 @@ def test_records_to_compress():
 def _fake_bucket(names):
     fake_bucket = mock.MagicMock(spec=storage.Bucket)
     fake_bucket.list_blobs.return_value = [
-        storage.Blob(bucket=fake_bucket, name="bid/cid/some-file.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260601--rid1--file1.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260401--rid1--file2.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260201--rid1--file3.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260201--rid2--file1.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260201--rid2--file2.txt"),
-        storage.Blob(
-            bucket=fake_bucket, name="bid/cid/20260630--deleted-rid--file.txt"
-        ),
+        storage.Blob(bucket=fake_bucket, name=name) for name in names
     ]
+    return fake_bucket
+
+
+def test_scan_existing_attachments_grouped_by_record_id():
+    fake_bucket = _fake_bucket(
+        [
+            "bid/cid/some-file.txt",
+            "bid/cid/20260601--rid1--file1.txt",
+            "bid/cid/20260401--rid1--file2.txt",
+            "bid/cid/20260201--rid1--file3.txt",
+            "bid/cid/20260201--rid2--file1.txt",
+            "bid/cid/20260301--rid2--file2.txt",
+            "bid/cid/20260201--rid3--file.txt",
+            "bid/cid/20260630--deleted-rid--file.txt",
+            "bid/cid/20260530--deleted-rid--file.txt",
+        ]
+    )
 
     attachments = scan_existing_attachments(
         fake_bucket,
@@ -134,22 +143,72 @@ def _fake_bucket(names):
         (
             "bid",
             "cid",
-            [
-                "bid/cid/20260601--rid1--file1.txt",
-                "bid/cid/20260401--rid1--file2.txt",
-                "bid/cid/20260201--rid1--file3.txt",
-            ],
+            "bid/cid/20260401--rid1--file2.txt",
+            "bid/cid/20260601--rid1--file1.txt",
             "text/plain",
         ),
         (
             "bid",
             "cid",
-            ["bid/cid/20260201--rid2--file1.txt", "bid/cid/20260201--rid2--file2.txt"],
+            "bid/cid/20260201--rid1--file3.txt",
+            "bid/cid/20260601--rid1--file1.txt",
+            "text/plain",
+        ),
+        (
+            "bid",
+            "cid",
+            "bid/cid/20260201--rid2--file1.txt",
+            "bid/cid/20260301--rid2--file2.txt",
             "plain/text",
         ),
     ]
 
     fake_bucket.list_blobs.assert_called_with(prefix="bid/cid/")
+
+
+def test_scan_existing_attachments_grouped_by_shared_key(monkeypatch):
+    monkeypatch.setattr(
+        "commands.build_compression_dictionaries.PREVIOUS_VERSIONS_COUNT", 2
+    )
+    # Simulate the content of cert-revocations
+    fake_bucket = _fake_bucket(
+        [
+            "bid/cid/20260101--default--old-delta.bin",
+            "bid/cid/20260201--default--full.bin",
+            "bid/cid/20260202--default--delta1.bin",
+            "bid/cid/20260203--default--delta2.bin",
+            "bid/cid/20260202--compat--full.bin",
+        ]
+    )
+
+    pairs = scan_existing_attachments(
+        fake_bucket,
+        [
+            (
+                "bid",
+                "cid",
+                {
+                    "bid/cid/20260201--default--full.bin": "application/x-protobuf",
+                    "bid/cid/20260202--default--delta1.bin": "application/x-protobuf",
+                    "bid/cid/20260203--default--delta2.bin": "application/x-protobuf",
+                    "bid/cid/20260202--compat--full.bin": "application/x-protobuf",
+                },
+            ),
+        ],
+    )
+
+    # Every live attachment is a target, compressed against the N previous
+    # files of its group.
+    # .dcz stored on GCS is `{bid}/{cid}/{file}`:
+    assert [(p.old.split("/")[2], p.new.split("/")[2]) for p in pairs] == [
+        # List of (source, target)
+        ("20260101--default--old-delta.bin", "20260201--default--full.bin"),
+        ("20260201--default--full.bin", "20260202--default--delta1.bin"),
+        ("20260101--default--old-delta.bin", "20260202--default--delta1.bin"),
+        ("20260202--default--delta1.bin", "20260203--default--delta2.bin"),
+        # Files of deleted records are only dictionaries.
+        ("20260201--default--full.bin", "20260203--default--delta2.bin"),
+    ]
 
 
 def test_find_missing_compressed_files(mock_blob):
