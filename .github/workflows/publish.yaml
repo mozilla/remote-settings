@@ -316,6 +316,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=browser-tests
           cache-to: type=gha,mode=max,scope=browser-tests
+          build-args: |
+            FIREFOX_CACHE_KEY=${{ github.run_id }}
       - name: Notify DEVs of build failure
         if: ${{ failure() && github.event_name != 'pull_request' }}
         uses: slackapi/slack-github-action@v4.1.0
