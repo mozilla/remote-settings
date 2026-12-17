@@ -83,15 +83,25 @@ def test_records_to_compress():
                 "id": "cid",
                 "flags": ["compression-dictionaries"],
             },
-            "changes": [{"id": "rid", "attachment": {"mimetype": "plain/text"}}],
+            "changes": [
+                {
+                    "id": "rid",
+                    "attachment": {
+                        "location": "bid/cid/20260601--rid--file.txt",
+                        "mimetype": "plain/text",
+                    },
+                }
+            ],
         },
     ]
     to_compress = records_to_compress(changesets)
 
-    assert to_compress == [("bid", "cid", {"rid": "plain/text"})]
+    assert to_compress == [
+        ("bid", "cid", {"bid/cid/20260601--rid--file.txt": "plain/text"})
+    ]
 
 
-def test_scan_existing_attachments():
+def _fake_bucket(names):
     fake_bucket = mock.MagicMock(spec=storage.Bucket)
     fake_bucket.list_blobs.return_value = [
         storage.Blob(bucket=fake_bucket, name="bid/cid/some-file.txt"),
@@ -108,7 +118,15 @@ def test_scan_existing_attachments():
     attachments = scan_existing_attachments(
         fake_bucket,
         [
-            ("bid", "cid", {"rid1": "text/plain", "rid2": "plain/text"}),
+            (
+                "bid",
+                "cid",
+                {
+                    "bid/cid/20260601--rid1--file1.txt": "text/plain",
+                    "bid/cid/20260301--rid2--file2.txt": "plain/text",
+                    "bid/cid/20260201--rid3--file.txt": "plain/text",
+                },
+            ),
         ],
     )
 
@@ -233,7 +251,15 @@ def test_build_compression_dictionaries(
                 "id": "cid",
                 "flags": ["compression-dictionaries"],
             },
-            "changes": [{"id": "rid1", "attachment": {"mimetype": "plain/text"}}],
+            "changes": [
+                {
+                    "id": "rid1",
+                    "attachment": {
+                        "location": "bid/cid/20260601--rid1--file.txt",
+                        "mimetype": "plain/text",
+                    },
+                }
+            ],
         },
     ]
     mock_storage_bucket.list_blobs.return_value = [
@@ -278,7 +304,12 @@ def test_build_compression_dictionaries_up_to_date(
                 "id": "cid",
                 "flags": ["compression-dictionaries"],
             },
-            "changes": [{"id": "rid1", "attachment": {}}],
+            "changes": [
+                {
+                    "id": "rid1",
+                    "attachment": {"location": "bid/cid/20260601--rid1--file.txt"},
+                }
+            ],
         },
     ]
     mock_storage_bucket.list_blobs.return_value = [
