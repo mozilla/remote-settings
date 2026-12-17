@@ -69,9 +69,17 @@ def records_to_compress(
     return to_compress
 
 
-def scan_existing_attachments(
+def list_dict_pairs(
     bucket: storage.Bucket, collections: list[tuple[str, str, dict[str, str]]]
 ) -> typing.Generator[DictPair]:
+    """
+    Pair each live attachment with the previous files of its "group".
+
+    Attachments are stored as ``{bid}/{cid}/{datetime}--{group}--{filename}``.
+
+    By default the group is the record ID, but it can be changed to any field
+    using the ``kinto.attachment.filename_pattern`` setting.
+    """
     for bid, cid, mimetypes_by_location in collections:
         folder = f"{bid}/{cid}/"
         filenames_by_group: dict[str, list[str]] = {}
@@ -94,6 +102,7 @@ def scan_existing_attachments(
             filenames.sort()
             for i, new in enumerate(filenames):
                 if new not in mimetypes_by_location:
+                    # Files of deleted records can serve as dictionaries, but are never targets.
                     continue
                 previous = filenames[max(0, i - PREVIOUS_VERSIONS_COUNT) : i]
                 # Most recent dictionaries first.
@@ -189,7 +198,7 @@ def build_compression_dictionaries():
     # Pair each live attachment with the previous files of its group.
     # We could rely on collection history, but scanning GCS to
     # look for all previous attachments is simpler.
-    all_pairs = list(scan_existing_attachments(attachments_bucket, to_compress))
+    all_pairs = list(list_dict_pairs(attachments_bucket, to_compress))
 
     # Query the compression-dictionaries GCS bucket to see which are missing.
     missing_dictionaries = find_missing_compressed_files(
@@ -209,9 +218,10 @@ def build_compression_dictionaries():
         for dictpair in missing_dictionaries:
             # Download actual files from attachments bucket.
             old_tmp_path = tmp_dir / dictpair.old
-            download_blob_to_file(
-                gcs_client, attachments_bucket, dictpair.old, old_tmp_path
-            )
+            if not old_tmp_path.exists():
+                download_blob_to_file(
+                    gcs_client, attachments_bucket, dictpair.old, old_tmp_path
+                )
             old_sha256 = file_sha256(old_tmp_path)
             new_tmp_path = tmp_dir / dictpair.new
             if not new_tmp_path.exists():

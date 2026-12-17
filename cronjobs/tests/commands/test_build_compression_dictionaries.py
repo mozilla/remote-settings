@@ -10,8 +10,8 @@ from commands.build_compression_dictionaries import (
     build_compression_dictionaries,
     compressed_filename,
     find_missing_compressed_files,
+    list_dict_pairs,
     records_to_compress,
-    scan_existing_attachments,
     zstd_compress,
 )
 from google.cloud import storage
@@ -109,7 +109,7 @@ def _fake_bucket(names):
     return fake_bucket
 
 
-def test_scan_existing_attachments_grouped_by_record_id():
+def test_list_dict_pairs_grouped_by_record_id():
     fake_bucket = _fake_bucket(
         [
             "bid/cid/some-file.txt",
@@ -124,7 +124,7 @@ def test_scan_existing_attachments_grouped_by_record_id():
         ]
     )
 
-    attachments = scan_existing_attachments(
+    pairs = list_dict_pairs(
         fake_bucket,
         [
             (
@@ -139,7 +139,7 @@ def test_scan_existing_attachments_grouped_by_record_id():
         ],
     )
 
-    assert list(attachments) == [
+    assert list(pairs) == [
         (
             "bid",
             "cid",
@@ -166,7 +166,7 @@ def test_scan_existing_attachments_grouped_by_record_id():
     fake_bucket.list_blobs.assert_called_with(prefix="bid/cid/")
 
 
-def test_scan_existing_attachments_grouped_by_shared_key(monkeypatch):
+def test_list_dict_pairs_grouped_by_shared_key(monkeypatch):
     monkeypatch.setattr(
         "commands.build_compression_dictionaries.PREVIOUS_VERSIONS_COUNT", 2
     )
@@ -181,7 +181,7 @@ def test_scan_existing_attachments_grouped_by_shared_key(monkeypatch):
         ]
     )
 
-    pairs = scan_existing_attachments(
+    pairs = list_dict_pairs(
         fake_bucket,
         [
             (
@@ -199,14 +199,14 @@ def test_scan_existing_attachments_grouped_by_shared_key(monkeypatch):
 
     # Every live attachment is a target, compressed against the N previous
     # files of its group.
-    # .dcz stored on GCS is `{bid}/{cid}/{file}`:
+    # Strip `bid/cid/` for readability.
     assert [(p.old.split("/")[2], p.new.split("/")[2]) for p in pairs] == [
-        # List of (source, target)
+        # List of (dictionary, target). `old-delta.bin` belongs to a deleted
+        # record: it is only used as a dictionary, never as a target.
         ("20260101--default--old-delta.bin", "20260201--default--full.bin"),
         ("20260201--default--full.bin", "20260202--default--delta1.bin"),
         ("20260101--default--old-delta.bin", "20260202--default--delta1.bin"),
         ("20260202--default--delta1.bin", "20260203--default--delta2.bin"),
-        # Files of deleted records are only dictionaries.
         ("20260201--default--full.bin", "20260203--default--delta2.bin"),
     ]
 
