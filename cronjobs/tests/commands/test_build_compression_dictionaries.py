@@ -10,8 +10,8 @@ from commands.build_compression_dictionaries import (
     build_compression_dictionaries,
     compressed_filename,
     find_missing_compressed_files,
+    list_dict_pairs,
     records_to_compress,
-    scan_existing_attachments,
     zstd_compress,
 )
 from google.cloud import storage
@@ -83,55 +83,132 @@ def test_records_to_compress():
                 "id": "cid",
                 "flags": ["compression-dictionaries"],
             },
-            "changes": [{"id": "rid", "attachment": {"mimetype": "plain/text"}}],
+            "changes": [
+                {
+                    "id": "rid",
+                    "attachment": {
+                        "location": "bid/cid/20260601--rid--file.txt",
+                        "mimetype": "plain/text",
+                    },
+                }
+            ],
         },
     ]
     to_compress = records_to_compress(changesets)
 
-    assert to_compress == [("bid", "cid", {"rid": "plain/text"})]
-
-
-def test_scan_existing_attachments():
-    fake_bucket = mock.MagicMock(spec=storage.Bucket)
-    fake_bucket.list_blobs.return_value = [
-        storage.Blob(bucket=fake_bucket, name="bid/cid/some-file.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260601--rid1--file1.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260401--rid1--file2.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260201--rid1--file3.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260201--rid2--file1.txt"),
-        storage.Blob(bucket=fake_bucket, name="bid/cid/20260201--rid2--file2.txt"),
-        storage.Blob(
-            bucket=fake_bucket, name="bid/cid/20260630--deleted-rid--file.txt"
-        ),
+    assert to_compress == [
+        ("bid", "cid", {"bid/cid/20260601--rid--file.txt": "plain/text"})
     ]
 
-    attachments = scan_existing_attachments(
+
+def _fake_bucket(names):
+    fake_bucket = mock.MagicMock(spec=storage.Bucket)
+    fake_bucket.list_blobs.return_value = [
+        storage.Blob(bucket=fake_bucket, name=name) for name in names
+    ]
+    return fake_bucket
+
+
+def test_list_dict_pairs_grouped_by_record_id():
+    fake_bucket = _fake_bucket(
+        [
+            "bid/cid/some-file.txt",
+            "bid/cid/20260601--rid1--file1.txt",
+            "bid/cid/20260401--rid1--file2.txt",
+            "bid/cid/20260201--rid1--file3.txt",
+            "bid/cid/20260201--rid2--file1.txt",
+            "bid/cid/20260301--rid2--file2.txt",
+            "bid/cid/20260201--rid3--file.txt",
+            "bid/cid/20260630--deleted-rid--file.txt",
+            "bid/cid/20260530--deleted-rid--file.txt",
+        ]
+    )
+
+    pairs = list_dict_pairs(
         fake_bucket,
         [
-            ("bid", "cid", {"rid1": "text/plain", "rid2": "plain/text"}),
+            (
+                "bid",
+                "cid",
+                {
+                    "bid/cid/20260601--rid1--file1.txt": "text/plain",
+                    "bid/cid/20260301--rid2--file2.txt": "plain/text",
+                    "bid/cid/20260201--rid3--file.txt": "plain/text",
+                },
+            ),
         ],
     )
 
-    assert list(attachments) == [
+    assert list(pairs) == [
         (
             "bid",
             "cid",
-            [
-                "bid/cid/20260601--rid1--file1.txt",
-                "bid/cid/20260401--rid1--file2.txt",
-                "bid/cid/20260201--rid1--file3.txt",
-            ],
+            "bid/cid/20260401--rid1--file2.txt",
+            "bid/cid/20260601--rid1--file1.txt",
             "text/plain",
         ),
         (
             "bid",
             "cid",
-            ["bid/cid/20260201--rid2--file1.txt", "bid/cid/20260201--rid2--file2.txt"],
+            "bid/cid/20260201--rid1--file3.txt",
+            "bid/cid/20260601--rid1--file1.txt",
+            "text/plain",
+        ),
+        (
+            "bid",
+            "cid",
+            "bid/cid/20260201--rid2--file1.txt",
+            "bid/cid/20260301--rid2--file2.txt",
             "plain/text",
         ),
     ]
 
     fake_bucket.list_blobs.assert_called_with(prefix="bid/cid/")
+
+
+def test_list_dict_pairs_grouped_by_shared_key(monkeypatch):
+    monkeypatch.setattr(
+        "commands.build_compression_dictionaries.PREVIOUS_VERSIONS_COUNT", 2
+    )
+    # Simulate the content of cert-revocations
+    fake_bucket = _fake_bucket(
+        [
+            "bid/cid/20260101--default--old-delta.bin",
+            "bid/cid/20260201--default--full.bin",
+            "bid/cid/20260202--default--delta1.bin",
+            "bid/cid/20260203--default--delta2.bin",
+            "bid/cid/20260202--compat--full.bin",
+        ]
+    )
+
+    pairs = list_dict_pairs(
+        fake_bucket,
+        [
+            (
+                "bid",
+                "cid",
+                {
+                    "bid/cid/20260201--default--full.bin": "application/x-protobuf",
+                    "bid/cid/20260202--default--delta1.bin": "application/x-protobuf",
+                    "bid/cid/20260203--default--delta2.bin": "application/x-protobuf",
+                    "bid/cid/20260202--compat--full.bin": "application/x-protobuf",
+                },
+            ),
+        ],
+    )
+
+    # Every live attachment is a target, compressed against the N previous
+    # files of its group.
+    # Strip `bid/cid/` for readability.
+    assert [(p.old.split("/")[2], p.new.split("/")[2]) for p in pairs] == [
+        # List of (dictionary, target). `old-delta.bin` belongs to a deleted
+        # record: it is only used as a dictionary, never as a target.
+        ("20260101--default--old-delta.bin", "20260201--default--full.bin"),
+        ("20260201--default--full.bin", "20260202--default--delta1.bin"),
+        ("20260101--default--old-delta.bin", "20260202--default--delta1.bin"),
+        ("20260202--default--delta1.bin", "20260203--default--delta2.bin"),
+        ("20260201--default--full.bin", "20260203--default--delta2.bin"),
+    ]
 
 
 def test_find_missing_compressed_files(mock_blob):
@@ -233,7 +310,15 @@ def test_build_compression_dictionaries(
                 "id": "cid",
                 "flags": ["compression-dictionaries"],
             },
-            "changes": [{"id": "rid1", "attachment": {"mimetype": "plain/text"}}],
+            "changes": [
+                {
+                    "id": "rid1",
+                    "attachment": {
+                        "location": "bid/cid/20260601--rid1--file.txt",
+                        "mimetype": "plain/text",
+                    },
+                }
+            ],
         },
     ]
     mock_storage_bucket.list_blobs.return_value = [
@@ -278,7 +363,12 @@ def test_build_compression_dictionaries_up_to_date(
                 "id": "cid",
                 "flags": ["compression-dictionaries"],
             },
-            "changes": [{"id": "rid1", "attachment": {}}],
+            "changes": [
+                {
+                    "id": "rid1",
+                    "attachment": {"location": "bid/cid/20260601--rid1--file.txt"},
+                }
+            ],
         },
     ]
     mock_storage_bucket.list_blobs.return_value = [
