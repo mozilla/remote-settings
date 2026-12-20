@@ -26,7 +26,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov<8.0.0",
     "webtest==3.0.7",
-    "coverage==7.17.5",
+    "coverage==7.18.0",
     "ruff>=0.16.1",
     "responses>=0.26.2",
     "httpx>=0.28.1",
@@ -36,7 +36,7 @@ dev = [
     "yamllint>=1.38.0",
 ]
 docs = [
-    "docutils==0.23",
+    "docutils==0.23.1",
     "sphinx==9.2.0",
     "sphinx-autobuild==2025.8.25",
     "sphinxcontrib-mermaid==2.1.1",
