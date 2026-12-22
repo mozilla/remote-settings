@@ -36,7 +36,7 @@ dev = [
     "yamllint>=1.38.0",
 ]
 docs = [
-    "docutils==0.23",
+    "docutils==0.23.1",
     "sphinx==9.2.0",
     "sphinx-autobuild==2025.8.25",
     "sphinxcontrib-mermaid==2.1.1",
