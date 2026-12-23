@@ -29,7 +29,7 @@ RUN if [ "${TARGETARCH}" = "arm64" ]; then \
     tar -xJf /tmp/firefox.tar.xz -C /opt && \
     tar -xzf /tmp/geckodriver.tar.gz -C /opt
 
-FROM python:3.15.2-slim-bookworm
+FROM python:3.15.3-slim-bookworm
 
 ENV UV_PROJECT_ENVIRONMENT=/opt/.venv \
     PATH="/opt/.venv/bin:$PATH" \
