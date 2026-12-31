@@ -253,6 +253,15 @@ def includeme(config: Any) -> None:
         for_resources=("collection",),
     )
 
+    config.add_subscriber(
+        functools.partial(
+            listeners.prevent_destination_record_write, resources=resources
+        ),
+        ResourceChanged,
+        for_actions=(ACTIONS.CREATE, ACTIONS.UPDATE, ACTIONS.DELETE),
+        for_resources=("record",),
+    )
+
     if not asbool(settings["signer.allow_floats"]):
         config.add_subscriber(
             functools.partial(listeners.prevent_float_value, resources=resources),
