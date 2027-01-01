@@ -66,6 +66,21 @@ Alternatively, in order to point STAGE before on fresh profiles for example, you
 See `developer docs <https://firefox-source-docs.mozilla.org/services/settings/#trigger-a-synchronization-manually>`_ to trigger a synchronization manually.
 
 
+How do I debug why a collection or record is missing in Firefox?
+''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
+
+1. Check that the data is on the server, for example with the changeset endpoint described in :ref:`troubleshooting`. If it is missing there, the publication has not reached the server or CDN yet.
+2. Use the `Remote Settings DevTools <https://github.com/mozilla/remote-settings-devtools>`_ extension to switch the environment and trigger a synchronization.
+3. To inspect what the client has stored, enable the `Browser Toolbox <https://developer.mozilla.org/docs/Tools/Browser_Toolbox>`_ and open **Storage > Indexed DB > chrome > remote-settings > records**. Use **Filter Items** to locate records; the list loads lazily, so scroll or filter through the loaded items.
+4. If a collection is not listed in DevTools, it may not have been requested by the client yet because the collection list is lazy. In the Browser Toolbox console, request it manually and then refresh the DevTools page:
+
+   .. code-block:: javascript
+
+      ChromeUtils.import("resource://services-settings/remote-settings.js").RemoteSettings("ms-language-packs")
+
+5. Use the DevTools extension to clear local Remote Settings data, then confirm in the Browser Toolbox that the stored collection is gone before triggering another synchronization.
+
+
 How do I preview the changes before approving?
 ''''''''''''''''''''''''''''''''''''''''''''''
 
