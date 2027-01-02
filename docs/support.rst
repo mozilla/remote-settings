@@ -39,8 +39,14 @@ Synchronizations can be within 10 minutes of the change or in 24 hours.
 There are two triggers for synchronization: a push notification and a polling check. Every five minutes a server side process checks for changes. If any changes are found a push notification will be sent and online clients will check in for updates. Clients that are offline or did not receive the push notification will either catch-up on next startup or automatically poll for changes every 24 hours.
 
 
+Are Remote Settings cached in their entirety on the client?
+'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
+
+Yes. Firefox downloads the records of each collection in full and caches them in its local Remote Settings database. It keeps the complete set of records, not only the ones that were recently accessed, so that it can verify the collection signature over the whole payload and serve reads locally. When the collection changes, the cached records are replaced or updated with the new signed data.
+
+
 What is the lag on the CDN?
-'''''''''''''''''''''''''''
+'''''''''''''''''''''''''''''
 
 The client uses the ``/v1/buckets/main/collections/{cid}/changeset`` endpoint, which requires a ``?_expected={}`` query parameter. Since the Push notification contains the latest change timestamp, the first clients to pull the changes from the CDN will bust its cache.
 
