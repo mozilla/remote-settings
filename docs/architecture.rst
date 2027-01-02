@@ -49,7 +49,7 @@ Core cronjobs
 Synchronization
 ---------------
 
-Clients synchronize a collection by first polling the ``monitor/changes`` endpoint for changes since the timestamp of their last successful synchronization. The response lists the collections and records that changed, including tombstones for deleted records. Clients fetch the collection changeset only when that list shows a change, then verify the signature of the downloaded data and update their local database.
+Clients synchronize a collection by first polling the ``monitor/changes`` endpoint for changes since the timestamp of their last successful synchronization. The response has one entry per monitored collection with its last change timestamp. When that entry shows a change, clients fetch the collection changeset, which contains the changed records and tombstones for deleted records, then verify the signature of the downloaded data and update their local database.
 
 The first synchronization, or a synchronization where local data is missing or invalid, fetches the collection changeset in full. After that, clients apply incremental changes. A push notification from Autopush tells an online client that a collection changed and prompts it to poll immediately; offline clients catch up at startup or poll periodically.
 
