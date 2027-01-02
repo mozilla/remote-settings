@@ -40,7 +40,7 @@ There are two triggers for synchronization: a push notification and a polling ch
 
 
 Are Remote Settings cached in their entirety on the client?
-''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
+'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
 
 Yes. Firefox downloads the records of each collection in full and caches them in its local Remote Settings database. It keeps the complete set of records, not only the ones that were recently accessed, so that it can verify the collection signature over the whole payload and serve reads locally. When the collection changes, the cached records are replaced or updated with the new signed data.
 
