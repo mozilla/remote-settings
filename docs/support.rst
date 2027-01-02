@@ -76,7 +76,8 @@ How do I debug why a collection or record is missing in Firefox?
 
    .. code-block:: javascript
 
-      ChromeUtils.import("resource://services-settings/remote-settings.js").RemoteSettings("ms-language-packs")
+      const { RemoteSettings } = ChromeUtils.importESModule("resource://services-settings/remote-settings.sys.mjs");
+      RemoteSettings("ms-language-packs")
 
 5. Use the DevTools extension to clear local Remote Settings data, then confirm in the Browser Toolbox that the stored collection is gone before triggering another synchronization.
 
